@@ -1,4 +1,4 @@
-# ShopLab Commerce Agent
+# SHOPLAB Commerce Agent
 
 > AI-powered e-commerce operations agent — your digital operations team
 
