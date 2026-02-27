@@ -1,150 +1,162 @@
 # SHOPLAB Commerce Agent
 
-> AI-powered e-commerce operations agent — your digital operations team
+AI-powered e-commerce operations platform — monitor inventory, orders, and sales with intelligent agents.
 
-## Vision
+## Overview
 
-ShopLab Commerce Agent acts as a complete e-commerce operations team, proactively monitoring your inventory, orders, product data, and sales trends. It ingests data from multiple e-commerce platforms via webhooks, analyzes patterns, detects anomalies, and delivers actionable insights and alerts when you need them.
+ShopLab Commerce Agent is a multi-tenant, event-driven platform that connects to e-commerce backends (Brink Commerce, Shopify, WooCommerce) via webhooks, normalizes events into a unified data model, and uses AI agents to monitor operations, surface insights, and trigger alerts.
 
-Think of it as having a 24/7 analyst, inventory manager, and customer success specialist—all powered by AI.
+### Key Features
 
-## Features (Planned)
-
-### 📊 Intelligent Monitoring
-- **Inventory Intelligence**: Low stock alerts, overstock warnings, SKU velocity tracking
-- **Sales Forecasting**: Trend analysis, demand prediction, seasonal pattern recognition
-- **Order Anomalies**: Unusual order patterns, potential fraud detection, fulfillment delays
-- **Product Performance**: Review sentiment analysis, rating trends, catalog health checks
-
-### 🔔 Proactive Alerts
-- Multi-channel delivery (Email, Slack, webhooks)
-- Customizable thresholds and notification preferences
-- Smart alert prioritization (urgent vs. informational)
-- Daily/weekly digest reports
-
-### 💬 Conversational Interface
-- Chat with your data: ask about inventory, sales, or trends
-- Natural language queries powered by AI
-- Real-time dashboard with live metrics
-- Historical analysis and comparative insights
-
-### 🔌 Multi-Platform Integration
-- **Brink Commerce** (Phase 1)
-- **Shopify** (Phase 4)
-- **WooCommerce** (Phase 4)
-- Extensible adapter pattern for future platforms
+- **Webhook Ingestion** — Receive and verify webhooks from Brink, Shopify, and WooCommerce with HMAC signature verification
+- **Event Normalization** — Adapter pattern transforms platform-specific payloads into a unified schema
+- **Real-time Dashboard** — Overview, inventory, orders, products, and alerts views powered by Convex
+- **AI Chat Agent** — Ask questions about your e-commerce data with streaming responses and multi-model routing
+- **Smart Alerts** — Automated inventory monitoring, sales trend analysis, and review sentiment tracking
+- **Multi-tenant** — Tenant isolation on all data with Clerk authentication and per-tenant onboarding
 
 ## Tech Stack
 
-- **Frontend**: Next.js 16 with App Router
-- **Backend**: Convex (real-time data sync, serverless functions)
-- **AI/Agent**: Vercel AI SDK with multi-model routing
-- **Models**: 
-  - GPT-4.1-mini (routine analysis)
-  - Claude Haiku 3.5 (complex reasoning)
-  - Mistral Small (cost-optimized tasks)
-- **Deployment**: Vercel (frontend + serverless)
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4 + shadcn/ui |
+| Backend | Convex (real-time database, cron jobs) |
+| Auth | Clerk |
+| AI | Vercel AI SDK + OpenAI / Anthropic / Mistral |
+| Charts | Recharts |
+| Package Manager | pnpm |
 
-## Architecture Overview
+## Project Structure
 
 ```
-┌─────────────────┐
-│  E-commerce     │
-│  Platforms      │
-│  (Brink, etc.)  │
-└────────┬────────┘
-         │ Webhooks
-         ▼
-┌─────────────────────────────────────┐
-│   Webhook Ingestion Layer           │
-│   - /api/webhooks/brink             │
-│   - /api/webhooks/shopify (future)  │
-│   - Signature verification          │
-└────────┬────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────┐
-│   Event Normalization Layer         │
-│   - Adapter pattern per platform    │
-│   - Unified event schema            │
-└────────┬────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────┐
-│   Convex Backend                    │
-│   - Event store (multi-tenant)      │
-│   - Normalized data models          │
-│   - Real-time queries               │
-└────────┬────────────────────────────┘
-         │
-         ├──────────────────────────────┐
-         ▼                              ▼
-┌──────────────────┐         ┌──────────────────┐
-│  AI Agent Layer  │         │  Dashboard UI    │
-│  - Analysis      │         │  - Real-time     │
-│  - Monitoring    │         │  - Chat interface│
-│  - Alerts        │         │  - Metrics       │
-└──────────────────┘         └──────────────────┘
+src/
+├── app/
+│   ├── api/
+│   │   ├── chat/route.ts          # AI chat streaming endpoint
+│   │   ├── events/ingest/route.ts # Generic event ingestion
+│   │   └── webhooks/              # Platform-specific webhook handlers
+│   │       ├── brink/route.ts
+│   │       ├── shopify/route.ts
+│   │       └── woocommerce/route.ts
+│   ├── dashboard/                 # Dashboard pages
+│   │   ├── page.tsx               # Overview
+│   │   ├── inventory/page.tsx
+│   │   ├── orders/page.tsx
+│   │   ├── products/page.tsx
+│   │   └── alerts/page.tsx
+│   ├── chat/page.tsx              # AI chat interface
+│   ├── settings/page.tsx          # Notification & platform settings
+│   ├── onboarding/page.tsx        # Tenant onboarding flow
+│   └── (auth)/                    # Login & signup
+├── components/
+│   ├── ui/                        # shadcn/ui primitives
+│   ├── dashboard/                 # Dashboard-specific components
+│   └── chat/                      # Chat interface
+├── lib/
+│   ├── adapters/                  # Platform adapters (Brink, Shopify, WooCommerce)
+│   ├── agents/                    # AI model router & tools
+│   ├── notifications/             # Slack, email, webhook notifications
+│   ├── rate-limit.ts
+│   └── utils.ts
+convex/
+├── schema.ts                      # Database schema (10 tables)
+├── events.ts                      # Event storage & queries
+├── products.ts, orders.ts, ...    # Entity CRUD
+├── agentJobs.ts                   # Background AI jobs
+└── crons.ts                       # Scheduled tasks
 ```
 
 ## Getting Started
 
-_Coming soon: Setup instructions once initial implementation is complete._
-
 ### Prerequisites
-- Node.js 18+
-- pnpm (recommended)
-- Convex account
-- Vercel account (for deployment)
 
-### Installation
-```bash
-# Clone the repo
-git clone https://github.com/afugah/shoplab-commerce-agent.git
-cd shoplab-commerce-agent
+- Node.js 20+
+- pnpm 9+
+- A [Convex](https://convex.dev) account
+- A [Clerk](https://clerk.com) account
+- At least one AI provider API key (OpenAI, Anthropic, or Mistral)
 
-# Install dependencies
-pnpm install
+### Setup
 
-# Set up Convex
-npx convex dev
+1. **Clone and install dependencies**
 
-# Run development server
-pnpm dev
-```
+   ```bash
+   git clone <repo-url>
+   cd shoplab-commerce-agent
+   pnpm install
+   ```
 
-## Roadmap Summary
+2. **Configure environment variables**
 
-### Phase 1: Foundation (4 weeks)
-Event ingestion API, normalized data model, Brink Commerce integration
+   ```bash
+   cp .env.example .env.local
+   ```
 
-### Phase 2: Intelligence (4 weeks)
-Agent framework, proactive monitoring, alert system
+   Fill in your API keys and secrets — see `.env.example` for all required variables.
 
-### Phase 3: Interface (4 weeks)
-Real-time dashboard, chat UI, notification preferences
+3. **Initialize Convex**
 
-### Phase 4: Scale (4 weeks)
-Shopify + WooCommerce integration, multi-tenant architecture, production deployment
+   ```bash
+   npx convex dev
+   ```
 
-**Full roadmap**: See [ROADMAP.md](docs/ROADMAP.md)
+   This creates your Convex project, generates TypeScript types, and starts the dev sync. Keep it running in a separate terminal.
+
+4. **Start the dev server**
+
+   ```bash
+   pnpm dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+5. **Set up Clerk**
+
+   Configure your Clerk application with the sign-in/sign-up URLs from `.env.example`. Add your Clerk keys to `.env.local`.
+
+### Webhook Setup
+
+Point your e-commerce platform's webhooks to:
+
+| Platform | Endpoint |
+|----------|----------|
+| Brink Commerce | `https://your-domain/api/webhooks/brink` |
+| Shopify | `https://your-domain/api/webhooks/shopify` |
+| WooCommerce | `https://your-domain/api/webhooks/woocommerce` |
+| Generic | `https://your-domain/api/events/ingest` (requires `x-api-key` header) |
+
+Each platform webhook verifies signatures using the corresponding `*_WEBHOOK_SECRET` env var.
+
+## AI Agent
+
+The AI chat agent uses multi-model routing based on query complexity:
+
+| Complexity | Model | Use Case |
+|-----------|-------|----------|
+| Simple | Mistral Small | Stock checks, basic lookups |
+| Medium | GPT-4.1 mini | Trend analysis, comparisons |
+| Complex | Claude 3.5 Haiku | Strategic recommendations, multi-step analysis |
+
+Available tools: inventory levels, order trends, product performance, revenue stats, review sentiment, alert creation.
+
+## Cron Jobs
+
+| Job | Schedule | Description |
+|-----|----------|-------------|
+| Inventory Check | Every 15 min | Flags low-stock items |
+| Sales Trends | Every hour | Analyzes order velocity |
+| Daily Digest | 9:00 AM UTC | Summary of key metrics |
+| Weekly Catalog Health | Monday 9:00 AM UTC | Product catalog audit |
 
 ## Documentation
 
-- [Architecture Details](ARCHITECTURE.md) — System design, data flow, technical decisions
-- [Data Model](docs/DATA-MODEL.md) — Event schemas, normalized entities
-- [Agent Strategy](docs/AGENT-STRATEGY.md) — AI model selection, cost optimization
-- [Brink Integration](docs/BRINK-INTEGRATION.md) — Brink Commerce API research
-- [Roadmap](docs/ROADMAP.md) — Development phases and milestones
-
-## Contributing
-
-This is currently a private project under active development. Contribution guidelines will be added once the initial implementation is complete.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data Model](docs/DATA-MODEL.md)
+- [Agent Strategy](docs/AGENT-STRATEGY.md)
+- [Roadmap](docs/ROADMAP.md)
 
 ## License
 
-Proprietary — © 2026 ShopLab
-
----
-
-**Built with ❤️ by the ShopLab team**
+Private — All rights reserved.
