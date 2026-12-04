@@ -49,7 +49,6 @@ export default function OnboardingPage() {
   const [apiKey, setApiKey] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
 
-  const currentStep = STEPS[step];
   const canProceed =
     (step === 0 && orgName.trim()) ||
     (step === 1 && selectedPlatform) ||

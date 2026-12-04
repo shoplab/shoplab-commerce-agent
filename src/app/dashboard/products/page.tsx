@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { MetricCardSkeleton, TableSkeleton } from "@/components/dashboard/loading-skeleton";
 import { Tags, Star, Package, BarChart3 } from "lucide-react";
-import { formatCurrency, statusColor } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 
 const TENANT_ID = "demo-tenant";
 
