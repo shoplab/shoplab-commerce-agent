@@ -1,7 +1,13 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  query,
+} from "./_generated/server";
+import { requireTenantId } from "./tenant";
 
-export const upsert = mutation({
+// Ingest only: the tenant comes from the authenticated ingest path (convex/ingest.ts).
+export const upsert = internalMutation({
   args: {
     tenant_id: v.string(),
     source: v.string(),
@@ -45,13 +51,13 @@ export const upsert = mutation({
 
 export const getByTenant = query({
   args: {
-    tenant_id: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("reviews")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .order("desc")
       .take(args.limit ?? 50);
   },
@@ -59,22 +65,23 @@ export const getByTenant = query({
 
 export const getByProduct = query({
   args: {
-    tenant_id: v.string(),
     sku: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("reviews")
       .withIndex("by_product", (q) =>
-        q.eq("tenant_id", args.tenant_id).eq("sku", args.sku)
+        q.eq("tenant_id", tenant_id).eq("sku", args.sku)
       )
       .order("desc")
       .take(args.limit ?? 50);
   },
 });
 
-export const getUnanalyzed = query({
+// Sentiment worker functions: not callable from clients.
+export const getUnanalyzed = internalQuery({
   args: { tenant_id: v.string(), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const reviews = await ctx.db
@@ -86,7 +93,7 @@ export const getUnanalyzed = query({
   },
 });
 
-export const updateSentiment = mutation({
+export const updateSentiment = internalMutation({
   args: {
     reviewId: v.id("reviews"),
     sentiment: v.union(v.literal("positive"), v.literal("neutral"), v.literal("negative")),
@@ -104,11 +111,12 @@ export const updateSentiment = mutation({
 });
 
 export const getSentimentSummary = query({
-  args: { tenant_id: v.string() },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const tenant_id = await requireTenantId(ctx);
     const reviews = await ctx.db
       .query("reviews")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .collect();
 
     let positive = 0, neutral = 0, negative = 0, unanalyzed = 0;

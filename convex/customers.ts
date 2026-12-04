@@ -1,7 +1,9 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
+import { requireTenantId } from "./tenant";
 
-export const upsert = mutation({
+// Ingest only: the tenant comes from the authenticated ingest path (convex/ingest.ts).
+export const upsert = internalMutation({
   args: {
     tenant_id: v.string(),
     source: v.string(),
@@ -38,7 +40,8 @@ export const upsert = mutation({
   },
 });
 
-export const updateStats = mutation({
+// Worker function addressed by document id: not callable from clients.
+export const updateStats = internalMutation({
   args: {
     customerId: v.id("customers"),
     order_total: v.number(),
@@ -61,11 +64,12 @@ export const updateStats = mutation({
 });
 
 export const getByTenant = query({
-  args: { tenant_id: v.string(), limit: v.optional(v.number()) },
+  args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("customers")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .order("desc")
       .take(args.limit ?? 50);
   },
