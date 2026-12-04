@@ -11,19 +11,16 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Send, Bot, User, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface ChatInterfaceProps {
-  tenantId: string;
-}
-
-export function ChatInterface({ tenantId }: ChatInterfaceProps) {
-  // useChat posts to /api/chat by default; tenantId travels in each request body.
+export function ChatInterface() {
+  // useChat posts to /api/chat by default; the server derives the tenant from
+  // the Clerk session.
   const { messages, sendMessage, status, error } = useChat();
   const [input, setInput] = useState("");
   const isLoading = status === "submitted" || status === "streaming";
 
   const send = (text: string) => {
     if (isLoading || !text.trim()) return;
-    void sendMessage({ text }, { body: { tenantId } });
+    void sendMessage({ text });
     setInput("");
   };
 

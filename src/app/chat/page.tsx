@@ -1,9 +1,4 @@
-"use client";
-
 import { ChatInterface } from "@/components/chat/chat-interface";
-
-// TODO: Replace with actual tenant ID from auth context
-const TENANT_ID = "demo-tenant";
 
 export default function ChatPage() {
   return (
@@ -15,7 +10,7 @@ export default function ChatPage() {
         </p>
       </div>
       <div className="flex-1 overflow-hidden">
-        <ChatInterface tenantId={TENANT_ID} />
+        <ChatInterface />
       </div>
     </div>
   );
