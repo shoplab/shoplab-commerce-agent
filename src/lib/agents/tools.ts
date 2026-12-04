@@ -11,7 +11,7 @@ export const agentTools = {
   getInventoryLevels: tool({
     description:
       "Get current inventory levels for a tenant, optionally filtered by SKU. Returns quantity, available, reserved amounts and low stock threshold.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
       sku: z.string().optional().describe("Optional SKU to filter by"),
     }),
@@ -34,7 +34,7 @@ export const agentTools = {
   getOrderTrends: tool({
     description:
       "Get order trends over a time period. Returns daily order counts and revenue. Useful for analyzing sales patterns.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
       days: z
         .number()
@@ -53,7 +53,7 @@ export const agentTools = {
   getProductPerformance: tool({
     description:
       "Get product information and performance metrics including price, category, and inventory. Useful for analyzing individual products.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
       sku: z.string().describe("Product SKU to look up"),
     }),
@@ -88,7 +88,7 @@ export const agentTools = {
   getRecentReviews: tool({
     description:
       "Get recent product reviews for a tenant, optionally filtered by product SKU. Includes sentiment analysis results.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
       sku: z.string().optional().describe("Optional product SKU to filter by"),
       limit: z.number().default(20).describe("Max number of reviews to return"),
@@ -112,7 +112,7 @@ export const agentTools = {
   createAlert: tool({
     description:
       "Create a new alert for the tenant. Use this when you detect an issue that needs attention (low stock, sales anomaly, etc).",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
       type: z
         .string()
@@ -154,7 +154,7 @@ export const agentTools = {
   getRevenueStats: tool({
     description:
       "Get revenue statistics for a tenant over a time period. Returns total revenue, order count, and average order value.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
       days: z
         .number()
@@ -171,7 +171,7 @@ export const agentTools = {
   getInventoryHealth: tool({
     description:
       "Get an overview of inventory health for a tenant. Returns counts of healthy, low stock, and out of stock items.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
     }),
     execute: async ({ tenant_id }) => {
@@ -183,7 +183,7 @@ export const agentTools = {
   getReviewSentiment: tool({
     description:
       "Get review sentiment summary for a tenant. Shows positive/negative/neutral counts and average rating.",
-    parameters: z.object({
+    inputSchema: z.object({
       tenant_id: z.string().describe("The tenant ID"),
     }),
     execute: async ({ tenant_id }) => {
