@@ -1,7 +1,8 @@
 "use client";
 
-import { useChat } from "ai/react";
-import { useRef, useEffect } from "react";
+import { useChat } from "@ai-sdk/react";
+import { isTextUIPart } from "ai";
+import { useRef, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -10,16 +11,18 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Send, Bot, User, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface ChatInterfaceProps {
-  tenantId: string;
-}
+export function ChatInterface() {
+  // useChat posts to /api/chat by default; the server derives the tenant from
+  // the Clerk session.
+  const { messages, sendMessage, status, error } = useChat();
+  const [input, setInput] = useState("");
+  const isLoading = status === "submitted" || status === "streaming";
 
-export function ChatInterface({ tenantId }: ChatInterfaceProps) {
-  const { messages, input, handleInputChange, handleSubmit, isLoading, error } =
-    useChat({
-      api: "/api/chat",
-      body: { tenantId },
-    });
+  const send = (text: string) => {
+    if (isLoading || !text.trim()) return;
+    void sendMessage({ text });
+    setInput("");
+  };
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -53,15 +56,7 @@ export function ChatInterface({ tenantId }: ChatInterfaceProps) {
                 <button
                   key={suggestion}
                   className="text-sm text-left px-3 py-2 rounded-lg border hover:bg-accent transition-colors"
-                  onClick={() => {
-                    const fakeEvent = {
-                      preventDefault: () => {},
-                    } as React.FormEvent;
-                    handleInputChange({
-                      target: { value: suggestion },
-                    } as React.ChangeEvent<HTMLInputElement>);
-                    setTimeout(() => handleSubmit(fakeEvent), 50);
-                  }}
+                  onClick={() => send(suggestion)}
                 >
                   {suggestion}
                 </button>
@@ -95,7 +90,10 @@ export function ChatInterface({ tenantId }: ChatInterfaceProps) {
                 )}
               >
                 <div className="text-sm whitespace-pre-wrap prose prose-sm dark:prose-invert max-w-none">
-                  {message.content}
+                  {message.parts
+                    .filter(isTextUIPart)
+                    .map((part) => part.text)
+                    .join("")}
                 </div>
               </Card>
               {message.role === "user" && (
@@ -135,10 +133,16 @@ export function ChatInterface({ tenantId }: ChatInterfaceProps) {
 
       {/* Input */}
       <div className="border-t p-4">
-        <form onSubmit={handleSubmit} className="flex gap-2">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            send(input);
+          }}
+          className="flex gap-2"
+        >
           <Input
             value={input}
-            onChange={handleInputChange}
+            onChange={(event) => setInput(event.target.value)}
             placeholder="Ask about your inventory, orders, or sales..."
             disabled={isLoading}
             className="flex-1"

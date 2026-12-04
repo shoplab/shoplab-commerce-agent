@@ -116,6 +116,26 @@ convex/
 
    Configure your Clerk application with the sign-in/sign-up URLs from `.env.example`. Add your Clerk keys to `.env.local`.
 
+6. **Connect Clerk to Convex**
+
+   Convex authenticates every client call with the user's Clerk token.
+
+   - In Clerk, create a JWT template named `convex` (the Convex preset) and add the claim `"org_id": "{{org.id}}"`.
+   - On the Convex deployment, set the Clerk Frontend API URL: `npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-clerk-domain>`.
+   - Set the same `CONVEX_INGEST_SECRET` in `.env.local` and on Convex: `npx convex env set CONVEX_INGEST_SECRET <value>`.
+
+## Tenancy
+
+A tenant is the signed-in user's active Clerk organization, or the user id when no organization is active. The tenant is always derived from the Clerk session and never from request input:
+
+- `convex/tenant.ts` (`requireTenantId`) derives it from the verified Clerk token for every public Convex function. Functions that write without a user are internal.
+- `src/lib/tenant.ts` (`getTenantSession`) derives it for Next.js server code and fails if Convex disagrees.
+- The chat route builds its tools per request from that session. Tools take no tenant argument, and the route reduces client-supplied history to text so that it cannot trigger tool calls.
+
+Webhook and ingest routes authenticate the sender (HMAC signature or `x-api-key`) and then write through the secret-protected Convex HTTP action `/ingest`. They still take the tenant from the request (`x-tenant-id` header or `tenant_id` field), so anyone who holds a platform secret or the ingest API key can write to any tenant. Per-tenant secrets are not implemented yet.
+
+Data stored under the old hard-coded tenant `demo-tenant` is not visible to any signed-in user. There is no seed script; re-ingest events with a real tenant id (a Clerk organization or user id) to populate a tenant.
+
 ### Webhook Setup
 
 Point your e-commerce platform's webhooks to:
@@ -127,7 +147,7 @@ Point your e-commerce platform's webhooks to:
 | WooCommerce | `https://your-domain/api/webhooks/woocommerce` |
 | Generic | `https://your-domain/api/events/ingest` (requires `x-api-key` header) |
 
-Each platform webhook verifies signatures using the corresponding `*_WEBHOOK_SECRET` env var.
+Each platform webhook verifies signatures using the corresponding `*_WEBHOOK_SECRET` env var and rejects unsigned requests. The generic endpoint requires `x-api-key` to equal `EVENTS_API_KEY`. Both fail closed when the secret is not configured.
 
 ## AI Agent
 

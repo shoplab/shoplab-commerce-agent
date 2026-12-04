@@ -1,7 +1,12 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 
-export const create = mutation({
+// Tenant records hold platform API keys and webhook secrets and are addressed
+// by caller-supplied ids, so none of these functions are callable from clients.
+// Nothing in the app calls them yet; expose a tenant-scoped public API (see
+// convex/tenant.ts) when onboarding and settings are wired up.
+
+export const create = internalMutation({
   args: {
     clerk_org_id: v.optional(v.string()),
     name: v.string(),
@@ -25,7 +30,7 @@ export const create = mutation({
   },
 });
 
-export const getByEmail = query({
+export const getByEmail = internalQuery({
   args: { email: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -35,7 +40,7 @@ export const getByEmail = query({
   },
 });
 
-export const getByClerkOrg = query({
+export const getByClerkOrg = internalQuery({
   args: { clerk_org_id: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -45,14 +50,14 @@ export const getByClerkOrg = query({
   },
 });
 
-export const getById = query({
+export const getById = internalQuery({
   args: { tenantId: v.id("tenants") },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.tenantId);
   },
 });
 
-export const addPlatform = mutation({
+export const addPlatform = internalMutation({
   args: {
     tenantId: v.id("tenants"),
     platform: v.string(),
@@ -82,7 +87,7 @@ export const addPlatform = mutation({
   },
 });
 
-export const updateNotificationSettings = mutation({
+export const updateNotificationSettings = internalMutation({
   args: {
     tenantId: v.id("tenants"),
     email: v.optional(v.array(v.string())),
@@ -116,7 +121,7 @@ export const updateNotificationSettings = mutation({
   },
 });
 
-export const completeOnboarding = mutation({
+export const completeOnboarding = internalMutation({
   args: { tenantId: v.id("tenants") },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.tenantId, { onboarding_completed: true });

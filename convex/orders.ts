@@ -1,7 +1,9 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
+import { requireTenantId } from "./tenant";
 
-export const upsert = mutation({
+// Ingest only: the tenant comes from the authenticated ingest path (convex/ingest.ts).
+export const upsert = internalMutation({
   args: {
     tenant_id: v.string(),
     source: v.string(),
@@ -55,23 +57,23 @@ export const upsert = mutation({
 
 export const getByTenant = query({
   args: {
-    tenant_id: v.string(),
     status: v.optional(v.string()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     if (args.status) {
       return await ctx.db
         .query("orders")
         .withIndex("by_status", (q) =>
-          q.eq("tenant_id", args.tenant_id).eq("status", args.status!)
+          q.eq("tenant_id", tenant_id).eq("status", args.status!)
         )
         .order("desc")
         .take(args.limit ?? 50);
     }
     return await ctx.db
       .query("orders")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .order("desc")
       .take(args.limit ?? 50);
   },
@@ -79,13 +81,13 @@ export const getByTenant = query({
 
 export const getRecent = query({
   args: {
-    tenant_id: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("orders")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .order("desc")
       .take(args.limit ?? 20);
   },
@@ -93,13 +95,13 @@ export const getRecent = query({
 
 export const getRevenue = query({
   args: {
-    tenant_id: v.string(),
     since: v.number(),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     const orders = await ctx.db
       .query("orders")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .filter((q) => q.gte(q.field("created_at"), args.since))
       .collect();
 
@@ -111,14 +113,14 @@ export const getRevenue = query({
 
 export const getOrderTrends = query({
   args: {
-    tenant_id: v.string(),
     days: v.number(),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     const since = Date.now() - args.days * 24 * 60 * 60 * 1000;
     const orders = await ctx.db
       .query("orders")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .filter((q) => q.gte(q.field("created_at"), since))
       .collect();
 
@@ -138,11 +140,12 @@ export const getOrderTrends = query({
 });
 
 export const getStatusBreakdown = query({
-  args: { tenant_id: v.string() },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const tenant_id = await requireTenantId(ctx);
     const orders = await ctx.db
       .query("orders")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .collect();
 
     const breakdown: Record<string, number> = {};
