@@ -17,16 +17,12 @@ import {
 import { formatRelativeTime, severityColor } from "@/lib/utils";
 import type { Id } from "../../../../convex/_generated/dataModel";
 
-const TENANT_ID = "demo-tenant";
-
 export default function AlertsPage() {
   const activeAlerts = useQuery(api.alerts.getByTenant, {
-    tenant_id: TENANT_ID,
     resolved: false,
     limit: 50,
   });
   const resolvedAlerts = useQuery(api.alerts.getByTenant, {
-    tenant_id: TENANT_ID,
     resolved: true,
     limit: 50,
   });
@@ -34,7 +30,7 @@ export default function AlertsPage() {
   const resolveAlert = useMutation(api.alerts.resolve);
 
   const handleAcknowledge = async (alertId: Id<"alerts">) => {
-    await acknowledgeAlert({ alertId, acknowledged_by: "user" });
+    await acknowledgeAlert({ alertId });
   };
 
   const handleResolve = async (alertId: Id<"alerts">) => {

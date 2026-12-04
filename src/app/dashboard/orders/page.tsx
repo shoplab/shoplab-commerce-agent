@@ -22,8 +22,6 @@ import {
   Cell,
 } from "recharts";
 
-const TENANT_ID = "demo-tenant";
-
 const STATUS_COLORS: Record<string, string> = {
   pending: "#f59e0b",
   processing: "#3b82f6",
@@ -38,18 +36,13 @@ export default function OrdersPage() {
   // Fixed at mount so the query arguments stay stable across renders.
   const [since] = useState(() => Date.now() - THIRTY_DAYS_MS);
   const revenue = useQuery(api.orders.getRevenue, {
-    tenant_id: TENANT_ID,
     since,
   });
   const orderTrends = useQuery(api.orders.getOrderTrends, {
-    tenant_id: TENANT_ID,
     days: 30,
   });
-  const statusBreakdown = useQuery(api.orders.getStatusBreakdown, {
-    tenant_id: TENANT_ID,
-  });
+  const statusBreakdown = useQuery(api.orders.getStatusBreakdown, {});
   const recentOrders = useQuery(api.orders.getRecent, {
-    tenant_id: TENANT_ID,
     limit: 20,
   });
 
