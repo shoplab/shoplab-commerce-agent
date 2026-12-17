@@ -105,21 +105,21 @@ export const checkInventoryLevels = internalAction({
 
 export const analyzeSalesTrends = internalAction({
   args: {},
-  handler: async (ctx) => {
+  handler: async () => {
     console.log("Sales trends analysis triggered at", new Date().toISOString());
   },
 });
 
 export const generateDailyDigest = internalAction({
   args: {},
-  handler: async (ctx) => {
+  handler: async () => {
     console.log("Daily digest generation triggered at", new Date().toISOString());
   },
 });
 
 export const weeklyCatalogHealth = internalAction({
   args: {},
-  handler: async (ctx) => {
+  handler: async () => {
     console.log("Weekly catalog health check triggered at", new Date().toISOString());
   },
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,8 +22,6 @@ import {
   Cell,
 } from "recharts";
 
-const TENANT_ID = "demo-tenant";
-
 const STATUS_COLORS: Record<string, string> = {
   pending: "#f59e0b",
   processing: "#3b82f6",
@@ -31,20 +30,19 @@ const STATUS_COLORS: Record<string, string> = {
   refunded: "#8b5cf6",
 };
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
 export default function OrdersPage() {
+  // Fixed at mount so the query arguments stay stable across renders.
+  const [since] = useState(() => Date.now() - THIRTY_DAYS_MS);
   const revenue = useQuery(api.orders.getRevenue, {
-    tenant_id: TENANT_ID,
-    since: Date.now() - 30 * 24 * 60 * 60 * 1000,
+    since,
   });
   const orderTrends = useQuery(api.orders.getOrderTrends, {
-    tenant_id: TENANT_ID,
     days: 30,
   });
-  const statusBreakdown = useQuery(api.orders.getStatusBreakdown, {
-    tenant_id: TENANT_ID,
-  });
+  const statusBreakdown = useQuery(api.orders.getStatusBreakdown, {});
   const recentOrders = useQuery(api.orders.getRecent, {
-    tenant_id: TENANT_ID,
     limit: 20,
   });
 
@@ -129,8 +127,10 @@ export default function OrdersPage() {
                   />
                   <YAxis className="text-xs" />
                   <Tooltip
-                    formatter={(value: number, name: string) => [
-                      name === "revenue" ? formatCurrency(value) : value,
+                    formatter={(value, name) => [
+                      name === "revenue" && typeof value === "number"
+                        ? formatCurrency(value)
+                        : value,
                       name === "revenue" ? "Revenue" : "Orders",
                     ]}
                   />

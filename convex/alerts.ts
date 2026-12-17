@@ -1,9 +1,14 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
+import { assertOwnedByTenant, requireTenantId } from "./tenant";
 
 export const create = mutation({
   args: {
-    tenant_id: v.string(),
     type: v.string(),
     severity: v.union(v.literal("info"), v.literal("warning"), v.literal("critical")),
     title: v.string(),
@@ -13,8 +18,10 @@ export const create = mutation({
     metadata: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db.insert("alerts", {
       ...args,
+      tenant_id,
       notified: false,
       acknowledged: false,
       resolved: false,
@@ -25,15 +32,15 @@ export const create = mutation({
 
 export const getByTenant = query({
   args: {
-    tenant_id: v.string(),
     resolved: v.optional(v.boolean()),
     severity: v.optional(v.string()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     let q = ctx.db
       .query("alerts")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id));
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id));
 
     if (args.resolved !== undefined) {
       q = q.filter((f) => f.eq(f.field("resolved"), args.resolved));
@@ -47,12 +54,13 @@ export const getByTenant = query({
 });
 
 export const getActive = query({
-  args: { tenant_id: v.string() },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("alerts")
       .withIndex("by_resolved", (q) =>
-        q.eq("tenant_id", args.tenant_id).eq("resolved", false)
+        q.eq("tenant_id", tenant_id).eq("resolved", false)
       )
       .order("desc")
       .collect();
@@ -60,12 +68,13 @@ export const getActive = query({
 });
 
 export const getActiveCount = query({
-  args: { tenant_id: v.string() },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const tenant_id = await requireTenantId(ctx);
     const alerts = await ctx.db
       .query("alerts")
       .withIndex("by_resolved", (q) =>
-        q.eq("tenant_id", args.tenant_id).eq("resolved", false)
+        q.eq("tenant_id", tenant_id).eq("resolved", false)
       )
       .collect();
     return alerts.length;
@@ -75,13 +84,15 @@ export const getActiveCount = query({
 export const acknowledge = mutation({
   args: {
     alertId: v.id("alerts"),
-    acknowledged_by: v.string(),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
+    assertOwnedByTenant(await ctx.db.get(args.alertId), tenant_id);
+    const identity = await ctx.auth.getUserIdentity();
     await ctx.db.patch(args.alertId, {
       acknowledged: true,
       acknowledged_at: Date.now(),
-      acknowledged_by: args.acknowledged_by,
+      acknowledged_by: identity?.subject,
     });
   },
 });
@@ -89,6 +100,8 @@ export const acknowledge = mutation({
 export const resolve = mutation({
   args: { alertId: v.id("alerts") },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
+    assertOwnedByTenant(await ctx.db.get(args.alertId), tenant_id);
     await ctx.db.patch(args.alertId, {
       resolved: true,
       resolved_at: Date.now(),
@@ -96,7 +109,8 @@ export const resolve = mutation({
   },
 });
 
-export const markNotified = mutation({
+// Cross-tenant notification worker functions: not callable from clients.
+export const markNotified = internalMutation({
   args: {
     alertId: v.id("alerts"),
     channels: v.array(v.string()),
@@ -110,7 +124,7 @@ export const markNotified = mutation({
   },
 });
 
-export const getUnnotified = query({
+export const getUnnotified = internalQuery({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     return await ctx.db

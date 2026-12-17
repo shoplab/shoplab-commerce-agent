@@ -1,35 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ConvexHttpClient } from "convex/browser";
-import { api } from "../../../../../convex/_generated/api";
+import { z } from "zod/v4";
 import { getAdapter } from "@/lib/adapters";
+import type { NormalizedEvent } from "@/lib/adapters/types";
+import { ingestEvent, secretsMatch } from "@/lib/ingest";
 
-const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+const requestSchema = z.object({
+  tenant_id: z.string().min(1),
+  source: z.string().min(1),
+  event_type: z.string().min(1),
+  payload: z.unknown().refine((value) => Boolean(value)),
+});
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const {
-      tenant_id,
-      source,
-      event_type,
-      payload,
-    } = body as {
-      tenant_id: string;
-      source: string;
-      event_type: string;
-      payload: unknown;
-    };
-
-    if (!tenant_id || !source || !event_type || !payload) {
-      return NextResponse.json(
-        {
-          error: "Missing required fields: tenant_id, source, event_type, payload",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Verify API key
+    // Verify the API key before reading the body
     const apiKey = request.headers.get("x-api-key");
     if (!apiKey) {
       return NextResponse.json(
@@ -38,8 +22,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const expectedApiKey = process.env.EVENTS_API_KEY;
+    if (!expectedApiKey) {
+      console.error("EVENTS_API_KEY is not configured");
+      return NextResponse.json(
+        { error: "Event ingestion is not configured" },
+        { status: 500 }
+      );
+    }
+
+    if (!secretsMatch(apiKey, expectedApiKey)) {
+      return NextResponse.json({ error: "Invalid API key" }, { status: 401 });
+    }
+
+    const parsed = requestSchema.safeParse(
+      await request.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: "Missing required fields: tenant_id, source, event_type, payload",
+        },
+        { status: 400 }
+      );
+    }
+    const { tenant_id, source, event_type, payload } = parsed.data;
+
     // Try to normalize using the adapter if available
-    let normalized = undefined;
+    let normalized: NormalizedEvent["normalized"] | undefined;
     try {
       const adapter = getAdapter(source);
       const event = adapter.parseEvent(event_type, payload);
@@ -48,13 +58,14 @@ export async function POST(request: NextRequest) {
       // If no adapter exists for this source, store raw without normalization
     }
 
-    const eventId = await convex.mutation(api.events.store, {
+    const eventId = await ingestEvent({
       tenant_id,
       source,
       event_type,
       timestamp: Date.now(),
       raw_payload: payload,
       normalized,
+      process: false,
     });
 
     return NextResponse.json({ success: true, eventId });

@@ -9,19 +9,12 @@ import { MetricCardSkeleton, TableSkeleton } from "@/components/dashboard/loadin
 import { Package, AlertTriangle, XCircle, CheckCircle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
-const TENANT_ID = "demo-tenant";
-
 export default function InventoryPage() {
-  const healthSummary = useQuery(api.inventory.getHealthSummary, {
-    tenant_id: TENANT_ID,
-  });
+  const healthSummary = useQuery(api.inventory.getHealthSummary, {});
   const inventory = useQuery(api.inventory.getByTenant, {
-    tenant_id: TENANT_ID,
     limit: 100,
   });
-  const lowStock = useQuery(api.inventory.getLowStock, {
-    tenant_id: TENANT_ID,
-  });
+  const lowStock = useQuery(api.inventory.getLowStock, {});
 
   const isLoading = healthSummary === undefined;
 

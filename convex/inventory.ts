@@ -1,7 +1,9 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
+import { requireTenantId } from "./tenant";
 
-export const upsert = mutation({
+// Ingest only: the tenant comes from the authenticated ingest path (convex/ingest.ts).
+export const upsert = internalMutation({
   args: {
     tenant_id: v.string(),
     source: v.string(),
@@ -37,24 +39,25 @@ export const upsert = mutation({
 
 export const getByTenant = query({
   args: {
-    tenant_id: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("inventory_levels")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .take(args.limit ?? 100);
   },
 });
 
 export const getBySku = query({
-  args: { tenant_id: v.string(), sku: v.string() },
+  args: { sku: v.string() },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     return await ctx.db
       .query("inventory_levels")
       .withIndex("by_sku", (q) =>
-        q.eq("tenant_id", args.tenant_id).eq("sku", args.sku)
+        q.eq("tenant_id", tenant_id).eq("sku", args.sku)
       )
       .first();
   },
@@ -62,13 +65,13 @@ export const getBySku = query({
 
 export const getLowStock = query({
   args: {
-    tenant_id: v.string(),
     threshold: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const tenant_id = await requireTenantId(ctx);
     const all = await ctx.db
       .query("inventory_levels")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .collect();
 
     return all.filter((item) => {
@@ -79,11 +82,12 @@ export const getLowStock = query({
 });
 
 export const getHealthSummary = query({
-  args: { tenant_id: v.string() },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const tenant_id = await requireTenantId(ctx);
     const all = await ctx.db
       .query("inventory_levels")
-      .withIndex("by_tenant", (q) => q.eq("tenant_id", args.tenant_id))
+      .withIndex("by_tenant", (q) => q.eq("tenant_id", tenant_id))
       .collect();
 
     let healthy = 0;

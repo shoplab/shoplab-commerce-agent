@@ -7,21 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { MetricCardSkeleton, TableSkeleton } from "@/components/dashboard/loading-skeleton";
 import { Tags, Star, Package, BarChart3 } from "lucide-react";
-import { formatCurrency, statusColor } from "@/lib/utils";
-
-const TENANT_ID = "demo-tenant";
+import { formatCurrency } from "@/lib/utils";
 
 export default function ProductsPage() {
   const products = useQuery(api.products.getByTenant, {
-    tenant_id: TENANT_ID,
     limit: 100,
   });
-  const productCount = useQuery(api.products.getCount, {
-    tenant_id: TENANT_ID,
-  });
-  const sentimentSummary = useQuery(api.reviews.getSentimentSummary, {
-    tenant_id: TENANT_ID,
-  });
+  const productCount = useQuery(api.products.getCount, {});
+  const sentimentSummary = useQuery(api.reviews.getSentimentSummary, {});
 
   const isLoading = products === undefined;
   const activeProducts = products?.filter((p) => p.status === "active") ?? [];

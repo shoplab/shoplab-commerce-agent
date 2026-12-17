@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { MetricCard } from "@/components/dashboard/metric-card";
@@ -25,31 +26,23 @@ import {
   Tooltip,
 } from "recharts";
 
-// TODO: Replace with actual tenant ID from auth context
-const TENANT_ID = "demo-tenant";
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export default function DashboardOverview() {
+  // Fixed at mount so the query arguments stay stable across renders.
+  const [since] = useState(() => Date.now() - THIRTY_DAYS_MS);
   const revenue = useQuery(api.orders.getRevenue, {
-    tenant_id: TENANT_ID,
-    since: Date.now() - 30 * 24 * 60 * 60 * 1000,
+    since,
   });
-  const inventoryHealth = useQuery(api.inventory.getHealthSummary, {
-    tenant_id: TENANT_ID,
-  });
-  const activeAlerts = useQuery(api.alerts.getActiveCount, {
-    tenant_id: TENANT_ID,
-  });
+  const inventoryHealth = useQuery(api.inventory.getHealthSummary, {});
+  const activeAlerts = useQuery(api.alerts.getActiveCount, {});
   const orderTrends = useQuery(api.orders.getOrderTrends, {
-    tenant_id: TENANT_ID,
     days: 30,
   });
   const recentOrders = useQuery(api.orders.getRecent, {
-    tenant_id: TENANT_ID,
     limit: 5,
   });
-  const recentAlerts = useQuery(api.alerts.getActive, {
-    tenant_id: TENANT_ID,
-  });
+  const recentAlerts = useQuery(api.alerts.getActive, {});
 
   const isLoading = revenue === undefined;
 
@@ -136,7 +129,10 @@ export default function DashboardOverview() {
                   />
                   <YAxis className="text-xs" />
                   <Tooltip
-                    formatter={(value: number) => [formatCurrency(value), "Revenue"]}
+                    formatter={(value) => [
+                      typeof value === "number" ? formatCurrency(value) : value,
+                      "Revenue",
+                    ]}
                     labelFormatter={(label) => new Date(label).toLocaleDateString()}
                   />
                   <Area
